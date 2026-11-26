@@ -376,10 +376,11 @@ select:focus{border-color:rgba(94,234,212,.4)}
   }
   function buildMessages(strict){
     var p=PERSONAS[currentPersona];var cfg=styleConfig();
-    var transcript=history.slice(-12).map(function(m){return (m.role==="user"?"用户：":"助手：")+m.content;}).join("\n");
-    var prompt="你正在扮演一个本地对话角色。\n角色：" + p.name + "\n语气：" + p.desc + "\n" + p.system + "\n" + cfg.system + "\n";
-    if(strict)prompt+="重要：直接回答用户最后一条消息。不要复述角色设定、系统提示或对话格式，不要输出「用户：」或「助手：」。\n";
-    prompt+="\n以下是对话记录：\n" + transcript + "\n\n请以「" + p.name + "」的身份，只回答用户最后一条消息：\n";
+    var transcript=history.slice(-8).map(function(m){return (m.role==="user"?"用户：":"助手：")+m.content;}).join("\n");
+    var prompt="你叫" + p.name + "。" + p.desc + "。用中文回答，先给结论，不要复述提示或角色设定。\n\n";
+    if(strict)prompt+="只回答最后一个问题，不要继续生成对话。\n\n";
+    prompt+="用户：你是谁？\n" + p.name + "：我是" + p.name + "，一个本地对话助手。\n\n";
+    prompt+=transcript+"\n"+p.name+"：";
     return [{role:"user",content:prompt}];
   }
   function cleanReply(s){
@@ -389,14 +390,16 @@ select:focus{border-color:rgba(94,234,212,.4)}
     return s.trim();
   }
   function pName(){return PERSONAS[currentPersona].name;}
-  function isPromptEcho(s){
-    s=String(s||"");
-    return s.indexOf("不要复述上一轮")>=0||s.indexOf("不要输出 Markdown")>=0||s.indexOf("角色设定")>=0||s.indexOf("回答要非常简短")>=0;
+  function hasLoop(s){
+    s=String(s||"");if(!s)return false;
+    if(s.indexOf("用户：")>=0||s.indexOf("请以")>=0||s.indexOf("不要复述")>=0||s.indexOf("只回答最后一个问题")>=0)return true;
+    if(s.length>180){
+      var tail=s.slice(-60);
+      if(s.slice(0,-60).indexOf(tail)>=0)return true;
+    }
+    return false;
   }
-  function lastUserText(){
-    for(var i=history.length-1;i>=0;i--){if(history[i].role==="user")return history[i].content;}
-    return "";
-  }
+  function lastUserText(){for(var i=history.length-1;i>=0;i--){if(history[i].role==="user")return history[i].content;}return "";}
 
   async function sendMessage(){
     if(!engine){setStatus("先加载模型","warn");el.loadNote.textContent="需要先下载并加载本地模型。也可以先看界面。";return;}
@@ -411,25 +414,25 @@ select:focus{border-color:rgba(94,234,212,.4)}
     try{
       var stream;
       try{
-        stream=await engine.chat.completions.create({messages:buildMessages(),temperature:cfg.temperature,max_tokens:cfg.maxTokens,top_p:0.9,frequency_penalty:0.2,presence_penalty:0.15,stream:true});
+        stream=await engine.chat.completions.create({messages:buildMessages(),temperature:cfg.temperature,max_tokens:cfg.maxTokens,top_p:0.9,frequency_penalty:0.2,presence_penalty:0.15,stop:['\n用户：','\n'+pName()+'：'],stream:true});
       }catch(e){stream=null;}
       if(stream){
         for await (var chunk of stream){
           if(token!==genToken)break;
           var delta=chunk&&chunk.choices&&chunk.choices[0]&&chunk.choices[0].delta?chunk.choices[0].delta.content:"";
-          if(delta){full+=delta;bubble.textContent=full;scrollBottom();}
+          if(delta){full+=delta;bubble.textContent=full;scrollBottom();if(full.length>1400||hasLoop(full)){full=full.slice(0,1400);break;}}
         }
       }
       if(!full){
-        var res=await engine.chat.completions.create({messages:buildMessages(),temperature:cfg.temperature,max_tokens:cfg.maxTokens,top_p:0.9,frequency_penalty:0.2,presence_penalty:0.15});
+        var res=await engine.chat.completions.create({messages:buildMessages(),temperature:cfg.temperature,max_tokens:cfg.maxTokens,top_p:0.9,frequency_penalty:0.2,presence_penalty:0.15,stop:['\n用户：','\n'+pName()+'：']});
         full=res&&res.choices&&res.choices[0]&&res.choices[0].message?res.choices[0].message.content:"";
         bubble.textContent=full||"（模型没有返回内容）";
       }
       full=cleanReply(full);
-      if(isPromptEcho(full)){
+      if(hasLoop(full) && token===genToken){
         try{
-          var strictMessages=[{role:"user",content:"请直接回答下面这个问题，不要复述任何系统设定或角色设定，不要输出「用户：」或「助手：」：\n"+lastUserText()+"\n\n直接回答："}];
-          var er=await engine.chat.completions.create({messages:strictMessages,temperature:0.45,max_tokens:Math.min(350,cfg.maxTokens),top_p:0.9,frequency_penalty:0.3,presence_penalty:0.25});
+          var minimal=[{role:"user",content:"用户："+lastUserText()+"\n" + pName() + "："}];
+          var er=await engine.chat.completions.create({messages:minimal,temperature:0.45,max_tokens:Math.min(300,cfg.maxTokens),top_p:0.9,frequency_penalty:0.5,presence_penalty:0.4});
           var et=er&&er.choices&&er.choices[0]&&er.choices[0].message?er.choices[0].message.content:"";
           if(et)full=cleanReply(et);
         }catch(e){}
@@ -442,7 +445,7 @@ select:focus{border-color:rgba(94,234,212,.4)}
         }catch(e){}
       }
       full=String(full||"").replace(/\n{3,}/g,"\n\n").trim();
-      if(isPromptEcho(full))full="模型没有按对话格式回答。建议在左侧切换到「平衡」或「质量」模型再试。";
+      if(hasLoop(full))full="模型没有按对话格式回答。建议在左侧切换到「平衡」或「质量」模型再试。";
       if(full.length>1800)full=full.slice(0,1800)+"…";
       if(!full)full="（模型没有返回内容）";
       bubble.textContent=full;
