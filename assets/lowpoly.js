@@ -1174,7 +1174,7 @@
   // monolith on the right island's top tier
   addObject(meshBuffer(buildMonolith(101, 0.34, 1.9, C.metal)), {
     pos: [3.4, 0.72, -1.2], rotY: 0.5, bobAmp: 0.02, bobSpeed: 0.6, bobPhase: 1.4, glow: 0.25,
-    landmark: { label: "经历 · 华为 / XJTU", target: "#experience", offsetY: 2.2 },
+    landmark: { label: "关于 · 课程与写作", target: "#about", offsetY: 2.2 },
   });
 
   // orbiting shards
