@@ -142,7 +142,7 @@ select:focus{border-color:rgba(94,234,212,.4)}
       <button class="load-btn" id="loadBtn">下载并加载模型</button>
       <div class="load-progress" id="loadProgress"><div class="track"><i id="loadBar"></i></div><div class="load-note" id="loadNote">等待开始</div></div>
       <div class="cancel-row" id="cancelRow"><button class="cancel" id="cancelLoad">取消下载 / 重新开始</button></div>
-      <p class="hint">模型在浏览器里推理，权重下载一次后走缓存。加载成功后按钮会变成「切换模型」；已下载过的模型切换时不重复下载。首次可能需要几分钟。</p>
+      <p class="hint">模型在浏览器里推理，权重下载一次后走缓存。加载成功后按钮会变成「切换模型」；已下载过的模型切换时不重复下载。<br>如果回答复读了系统提示，先切到「平衡」或「质量」模型再试。</p>
     </section>
 
     <section class="panel">
@@ -374,15 +374,30 @@ select:focus{border-color:rgba(94,234,212,.4)}
     if(s==="deep")return {temperature:0.7,maxTokens:700,system:"可以先给结论，再展开解释；最多 10 句话，不要重复和空话。"};
     return {temperature:0.55,maxTokens:450,system:"先给结论，再做一两句解释；最多 6 句话，不要重复。"};
   }
-  function buildMessages(){
-    var cfg=styleConfig();
-    var msgs=[{role:"system",content:PERSONAS[currentPersona].system+"\n"+cfg.system}];
-    history.slice(-14).forEach(function(m){
-      var isGreeting=m.role==="assistant"&&Object.keys(PERSONAS).some(function(k){return PERSONAS[k].greet===m.content;});
-      if(!isGreeting)msgs.push({role:m.role,content:m.content});
-    });
-    return msgs;
+  function buildMessages(strict){
+    var p=PERSONAS[currentPersona];var cfg=styleConfig();
+    var transcript=history.slice(-12).map(function(m){return (m.role==="user"?"用户：":"助手：")+m.content;}).join("\n");
+    var prompt="你正在扮演一个本地对话角色。\n角色：" + p.name + "\n语气：" + p.desc + "\n" + p.system + "\n" + cfg.system + "\n";
+    if(strict)prompt+="重要：直接回答用户最后一条消息。不要复述角色设定、系统提示或对话格式，不要输出「用户：」或「助手：」。\n";
+    prompt+="\n以下是对话记录：\n" + transcript + "\n\n请以「" + p.name + "」的身份，只回答用户最后一条消息：\n";
+    return [{role:"user",content:prompt}];
   }
+  function cleanReply(s){
+    s=String(s||"").trim();
+    s=s.replace(new RegExp("^(助手|AI|回答|"+pName()+")\\s*[：:]\\s*","i"),"");
+    s=s.replace(/^「助手」[：:]\s*/,"");
+    return s.trim();
+  }
+  function pName(){return PERSONAS[currentPersona].name;}
+  function isPromptEcho(s){
+    s=String(s||"");
+    return s.indexOf("不要复述上一轮")>=0||s.indexOf("不要输出 Markdown")>=0||s.indexOf("角色设定")>=0||s.indexOf("回答要非常简短")>=0;
+  }
+  function lastUserText(){
+    for(var i=history.length-1;i>=0;i--){if(history[i].role==="user")return history[i].content;}
+    return "";
+  }
+
   async function sendMessage(){
     if(!engine){setStatus("先加载模型","warn");el.loadNote.textContent="需要先下载并加载本地模型。也可以先看界面。";return;}
     var text=el.input.value.trim();if(!text||busy)return;
@@ -410,14 +425,24 @@ select:focus{border-color:rgba(94,234,212,.4)}
         full=res&&res.choices&&res.choices[0]&&res.choices[0].message?res.choices[0].message.content:"";
         bubble.textContent=full||"（模型没有返回内容）";
       }
+      full=cleanReply(full);
+      if(isPromptEcho(full)){
+        try{
+          var strictMessages=[{role:"user",content:"请直接回答下面这个问题，不要复述任何系统设定或角色设定，不要输出「用户：」或「助手：」：\n"+lastUserText()+"\n\n直接回答："}];
+          var er=await engine.chat.completions.create({messages:strictMessages,temperature:0.45,max_tokens:Math.min(350,cfg.maxTokens),top_p:0.9,frequency_penalty:0.3,presence_penalty:0.25});
+          var et=er&&er.choices&&er.choices[0]&&er.choices[0].message?er.choices[0].message.content:"";
+          if(et)full=cleanReply(et);
+        }catch(e){}
+      }
       if(prevAssistant && full.trim()===prevAssistant.trim() && token===genToken){
         try{
           var retry=await engine.chat.completions.create({messages:buildMessages(),temperature:Math.min(0.95,cfg.temperature+0.25),max_tokens:cfg.maxTokens,top_p:0.95,frequency_penalty:0.5,presence_penalty:0.45});
           var rt=retry&&retry.choices&&retry.choices[0]&&retry.choices[0].message?retry.choices[0].message.content:"";
-          if(rt && rt.trim()!==prevAssistant.trim())full=rt;
+          if(rt && rt.trim()!==prevAssistant.trim())full=cleanReply(rt);
         }catch(e){}
       }
       full=String(full||"").replace(/\n{3,}/g,"\n\n").trim();
+      if(isPromptEcho(full))full="模型没有按对话格式回答。建议在左侧切换到「平衡」或「质量」模型再试。";
       if(full.length>1800)full=full.slice(0,1800)+"…";
       if(!full)full="（模型没有返回内容）";
       bubble.textContent=full;
