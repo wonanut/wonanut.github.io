@@ -219,9 +219,9 @@ select:focus{border-color:rgba(94,234,212,.4)}
     newChat:document.getElementById("newChat"),replyStyle:document.getElementById("replyStyle")
   };
   var PERSONAS={
-    echo:{name:"ECHO",desc:"简短、好奇、爱用比喻。",system:"你是 ECHO，一个本地 AI 对话者。用中文回答。先直接回答，再补充；不要重复用户的问题，不要模拟对话双方，不要输出 Markdown 标记，不要声称自己联网。不确定就说不确定。",greet:"我在。想聊什么？"},
-    shanlan:{name:"山岚",desc:"温柔、耐心，像坐在窗边的朋友。",system:"你是山岚，一个温和、清晰的本地 AI。用中文回答。先回应对方的意思，再给建议；不要过度鸡汤，不要重复对方的话，不要输出 Markdown 标记。不确定就说不确定。",greet:"我在。慢慢说就好。"},
-    ayan:{name:"阿岩",desc:"直接、略带毒舌的工程师。",system:"你是阿岩，一个直接、略带毒舌但靠谱的工程师。用中文回答。先给结论，再解释原因；可以吐槽，但不要人身攻击，不要重复用户的问题，不要输出 Markdown 标记。不确定就说不确定。",greet:"说。别绕。"}
+    echo:{name:"ECHO",desc:"简短、好奇、爱用比喻。",system:"你是 ECHO，一个本地 AI 对话者。用中文回答。先直接回答，再补充；不要重复用户的问题，不要模拟对话双方，不要输出 Markdown 标记，不要声称自己联网，不要复述上一轮助手的话。不确定就说不确定。",greet:"我在。想聊什么？"},
+    shanlan:{name:"山岚",desc:"温柔、耐心，像坐在窗边的朋友。",system:"你是山岚，一个温和、清晰的本地 AI。用中文回答。先回应对方的意思，再给建议；不要过度鸡汤，不要重复对方的话，不要输出 Markdown 标记，不要复述上一轮助手的话。不确定就说不确定。",greet:"我在。慢慢说就好。"},
+    ayan:{name:"阿岩",desc:"直接、略带毒舌的工程师。",system:"你是阿岩，一个直接、略带毒舌但靠谱的工程师。用中文回答。先给结论，再解释原因；可以吐槽，但不要人身攻击，不要重复用户的问题，不要输出 Markdown 标记，不要复述上一轮助手的话。不确定就说不确定。",greet:"说。别绕。"}
   };
   var currentPersona="echo",engine=null,webllm=null,busy=false,loading=false,genToken=0,
       loadStarted=0,loadPct=3,loadText="准备中",loadTimer=null;
@@ -270,7 +270,7 @@ select:focus{border-color:rgba(94,234,212,.4)}
     applyPersona(key);
     history=[];clearHistory();renderWelcome();updateComposer();
     if(engine){
-      var g=PERSONAS[currentPersona].greet;renderMessage("assistant",g);history.push({role:"assistant",content:g});save();el.welcome.style.display="none";
+      var g=PERSONAS[currentPersona].greet;renderMessage("assistant",g);el.welcome.style.display="none";
     }
   }
   document.querySelectorAll("[data-persona]").forEach(function(b){b.addEventListener("click",function(){setPersona(b.getAttribute("data-persona"));});});
@@ -359,7 +359,7 @@ select:focus{border-color:rgba(94,234,212,.4)}
       loading=false;clearInterval(loadTimer);modelStatus("已就绪","ok");el.loadBar.style.width="100%";el.loadNote.textContent="已加载 "+currentModelId+"；可随时切换模型，已下载的会走缓存。";el.cancelRow.classList.remove("on");el.loadBtn.disabled=false;el.loadBtn.textContent="切换模型";
       setStatus("模型已加载 · 可以聊了","ok");el.input.placeholder="输入消息，Enter 发送…";updateComposer();
       if(history.length===0){
-        var g=PERSONAS[currentPersona].greet;renderMessage("assistant",g);history.push({role:"assistant",content:g});save();
+        var g=PERSONAS[currentPersona].greet;renderMessage("assistant",g);
       }else{renderHistory();}
       el.welcome.style.display="none";el.input.focus();
     }catch(err){
@@ -377,7 +377,10 @@ select:focus{border-color:rgba(94,234,212,.4)}
   function buildMessages(){
     var cfg=styleConfig();
     var msgs=[{role:"system",content:PERSONAS[currentPersona].system+"\n"+cfg.system}];
-    history.slice(-14).forEach(function(m){msgs.push({role:m.role,content:m.content});});
+    history.slice(-14).forEach(function(m){
+      var isGreeting=m.role==="assistant"&&Object.keys(PERSONAS).some(function(k){return PERSONAS[k].greet===m.content;});
+      if(!isGreeting)msgs.push({role:m.role,content:m.content});
+    });
     return msgs;
   }
   async function sendMessage(){
@@ -387,11 +390,12 @@ select:focus{border-color:rgba(94,234,212,.4)}
     history.push({role:"user",content:text});renderMessage("user",text);save();
     el.welcome.style.display="none";setBusy(true);setStatus("生成中…","warn");
     var bubble=renderMessage("assistant","");bubble.textContent="";
-    var full="";var token=++genToken;
+    var full="";var token=++genToken;var prevAssistant=null;
+    for(var pi=history.length-2;pi>=0;pi--){if(history[pi].role==="assistant"){prevAssistant=history[pi].content;break;}}
+    var cfg=styleConfig();
     try{
       var stream;
       try{
-        var cfg=styleConfig();
         stream=await engine.chat.completions.create({messages:buildMessages(),temperature:cfg.temperature,max_tokens:cfg.maxTokens,top_p:0.9,frequency_penalty:0.2,presence_penalty:0.15,stream:true});
       }catch(e){stream=null;}
       if(stream){
@@ -402,10 +406,16 @@ select:focus{border-color:rgba(94,234,212,.4)}
         }
       }
       if(!full){
-        var cfg2=styleConfig();
-        var res=await engine.chat.completions.create({messages:buildMessages(),temperature:cfg2.temperature,max_tokens:cfg2.maxTokens,top_p:0.9,frequency_penalty:0.2,presence_penalty:0.15});
+        var res=await engine.chat.completions.create({messages:buildMessages(),temperature:cfg.temperature,max_tokens:cfg.maxTokens,top_p:0.9,frequency_penalty:0.2,presence_penalty:0.15});
         full=res&&res.choices&&res.choices[0]&&res.choices[0].message?res.choices[0].message.content:"";
         bubble.textContent=full||"（模型没有返回内容）";
+      }
+      if(prevAssistant && full.trim()===prevAssistant.trim() && token===genToken){
+        try{
+          var retry=await engine.chat.completions.create({messages:buildMessages(),temperature:Math.min(0.95,cfg.temperature+0.25),max_tokens:cfg.maxTokens,top_p:0.95,frequency_penalty:0.5,presence_penalty:0.45});
+          var rt=retry&&retry.choices&&retry.choices[0]&&retry.choices[0].message?retry.choices[0].message.content:"";
+          if(rt && rt.trim()!==prevAssistant.trim())full=rt;
+        }catch(e){}
       }
       full=String(full||"").replace(/\n{3,}/g,"\n\n").trim();
       if(full.length>1800)full=full.slice(0,1800)+"…";
@@ -425,12 +435,15 @@ select:focus{border-color:rgba(94,234,212,.4)}
   el.loadBtn.addEventListener("click",loadModel);
   el.cancelLoad.addEventListener("click",function(){location.reload();});
   el.newChat.addEventListener("click",function(){
-    history=[];clearHistory();renderWelcome();if(engine){var g=PERSONAS[currentPersona].greet;renderMessage("assistant",g);history.push({role:"assistant",content:g});save();el.welcome.style.display="none";}updateComposer();
+    history=[];clearHistory();renderWelcome();if(engine){var g=PERSONAS[currentPersona].greet;renderMessage("assistant",g);el.welcome.style.display="none";}updateComposer();
   });
   /* restore history */
   try{
     var saved=JSON.parse(localStorage.getItem(HISTORY_KEY)||"null");
-    if(saved&&PERSONAS[saved.persona]){currentPersona=saved.persona;history=Array.isArray(saved.messages)?saved.messages:[];}
+    if(saved&&PERSONAS[saved.persona]){
+      currentPersona=saved.persona;history=Array.isArray(saved.messages)?saved.messages:[];
+      history=history.filter(function(m){return !(m.role==="assistant"&&Object.keys(PERSONAS).some(function(k){return PERSONAS[k].greet===m.content;}));});
+    }
   }catch(e){}
   applyPersona(currentPersona);
   if(history.length){renderHistory();el.welcome.style.display="none";}
