@@ -142,7 +142,7 @@ select:focus{border-color:rgba(94,234,212,.4)}
       <button class="load-btn" id="loadBtn">下载并加载模型</button>
       <div class="load-progress" id="loadProgress"><div class="track"><i id="loadBar"></i></div><div class="load-note" id="loadNote">等待开始</div></div>
       <div class="cancel-row" id="cancelRow"><button class="cancel" id="cancelLoad">取消下载 / 重新开始</button></div>
-      <p class="hint">模型在浏览器里推理，权重下载一次后走缓存。首次可能需要几分钟；也可以先看看界面，加载后再聊。</p>
+      <p class="hint">模型在浏览器里推理，权重下载一次后走缓存。加载成功后按钮会变成「切换模型」；已下载过的模型切换时不重复下载。首次可能需要几分钟。</p>
     </section>
 
     <section class="panel">
@@ -231,7 +231,7 @@ select:focus{border-color:rgba(94,234,212,.4)}
   function setStatus(text,kind){el.chatStatus.textContent=text;el.chatStatus.className="status "+(kind||"");}
   function modelStatus(text,kind){el.modelStatus.textContent=text;el.modelStatus.className="status "+(kind||"");}
   function updateComposer(){
-    el.sendBtn.disabled=!engine||busy||!el.input.value.trim();
+    el.sendBtn.disabled=!engine||busy||loading||!el.input.value.trim();
     el.composerHint.textContent=!engine?"模型未加载 · Enter 发送":busy?"生成中…":"本地推理 · Enter 发送";
   }
   function setBusy(v){busy=v;el.stopBtn.classList.toggle("on",v);updateComposer();}
@@ -324,34 +324,46 @@ select:focus{border-color:rgba(94,234,212,.4)}
   }
   var currentModelId="";
   async function loadModel(){
-    if(engine||loading)return;
+    if(loading||busy)return;
     if(!navigator.gpu){modelStatus("WebGPU 不可用","err");el.loadNote.textContent="当前浏览器没有 WebGPU。请用新版 Chrome/Edge。";return;}
-    loading=true;el.loadBtn.disabled=true;modelStatus("加载中…","warn");el.cancelRow.classList.add("on");el.loadProgress.classList.add("on");el.loadBar.style.width="2%";loadStarted=Date.now();loadPct=3;loadText="加载运行时…";startTicker();
+    loading=true;el.loadBtn.disabled=true;el.loadBtn.textContent="加载中…";modelStatus("加载中…","warn");el.cancelRow.classList.add("on");el.loadProgress.classList.add("on");el.loadBar.style.width="2%";loadStarted=Date.now();loadPct=3;loadText="加载运行时…";startTicker();updateComposer();
     try{
-      webllm=await importWebLLM();
+      if(!webllm)webllm=await importWebLLM();
       var list=(webllm.prebuiltAppConfig&&webllm.prebuiltAppConfig.model_list)||[];
       var instruct=list.filter(function(m){return /instruct/i.test(m.model_id)&&!/embedding/i.test(m.model_id);});
       var patterns={tiny:["SmolLM2-135M-Instruct","SmolLM2-360M-Instruct","LFM2.5-350M","Qwen2-0.5B-Instruct","Qwen2.5-0.5B-Instruct"],balanced:["Qwen2.5-0.5B-Instruct","Qwen2.5-Coder-0.5B-Instruct","Qwen2-0.5B-Instruct","SmolLM2-1.7B-Instruct"],quality:["Llama-3.2-1B-Instruct","Qwen2.5-1.5B-Instruct","SmolLM2-1.7B-Instruct","Qwen2.5-3B-Instruct"]};
       var pick=null;(patterns[el.modelTier.value]||[]).some(function(pat){pick=instruct.find(function(m){return m.model_id.indexOf(pat)>=0;});return !!pick;});
       if(!pick){instruct.sort(function(a,b){return (a.vram_required_MB||99999)-(b.vram_required_MB||99999);});pick=instruct[0]||list[0];}
       if(!pick)throw new Error("没有找到模型");
-      currentModelId=pick.model_id;modelStatus("下载/编译…","warn");loadPct=5;loadText="准备 "+currentModelId+"…";
+      if(engine && pick.model_id===currentModelId){
+        loading=false;clearInterval(loadTimer);modelStatus("已就绪","ok");el.loadNote.textContent="当前已经是 "+currentModelId+"；直接聊即可。";el.cancelRow.classList.remove("on");el.loadBtn.disabled=false;el.loadBtn.textContent="切换模型";updateComposer();return;
+      }
+      currentModelId=pick.model_id;modelStatus("下载/编译…","warn");loadPct=5;loadText=(engine?"切换模型 ":"准备 ")+currentModelId+"…";
       try{
-        await testModelSource(el.mirror.checked);loadText="下载 "+currentModelId+"…";engine=await createEngine(el.mirror.checked);
+        await testModelSource(el.mirror.checked);loadText=(engine?"切换 ":"下载 ")+currentModelId+"…";
+        if(engine){
+          if(engine.setAppConfig)engine.setAppConfig(buildAppConfig(el.mirror.checked));
+          await engine.reload(currentModelId);
+        }else{
+          engine=await createEngine(el.mirror.checked);
+        }
       }catch(first){
         if(!el.mirror.checked)throw first;
         loadText="镜像失败，尝试直连…";loadPct=5;
-        try{await testModelSource(false);engine=await createEngine(false);}
-        catch(second){throw new Error("镜像失败："+errMsg(first)+"；直连失败："+errMsg(second));}
+        try{
+          await testModelSource(false);
+          if(engine){if(engine.setAppConfig)engine.setAppConfig(buildAppConfig(false));await engine.reload(currentModelId);}
+          else engine=await createEngine(false);
+        }catch(second){throw new Error("镜像失败："+errMsg(first)+"；直连失败："+errMsg(second));}
       }
-      loading=false;clearInterval(loadTimer);modelStatus("已就绪","ok");el.loadBar.style.width="100%";el.loadNote.textContent="已加载 "+currentModelId+"；下次走浏览器缓存。";el.cancelRow.classList.remove("on");el.loadBtn.disabled=true;
+      loading=false;clearInterval(loadTimer);modelStatus("已就绪","ok");el.loadBar.style.width="100%";el.loadNote.textContent="已加载 "+currentModelId+"；可随时切换模型，已下载的会走缓存。";el.cancelRow.classList.remove("on");el.loadBtn.disabled=false;el.loadBtn.textContent="切换模型";
       setStatus("模型已加载 · 可以聊了","ok");el.input.placeholder="输入消息，Enter 发送…";updateComposer();
       if(history.length===0){
         var g=PERSONAS[currentPersona].greet;renderMessage("assistant",g);history.push({role:"assistant",content:g});save();
       }else{renderHistory();}
       el.welcome.style.display="none";el.input.focus();
     }catch(err){
-      console.error(err);loading=false;clearInterval(loadTimer);modelStatus("加载失败","err");el.loadNote.textContent="失败（"+(loadText||"未知")+"）："+errMsg(err).slice(0,180)+"。可取消后关闭镜像重试。";el.cancelRow.classList.add("on");el.loadBtn.disabled=false;setStatus("模型加载失败","err");
+      console.error(err);loading=false;clearInterval(loadTimer);engine=null;currentModelId="";modelStatus("加载失败","err");el.loadNote.textContent="失败（"+(loadText||"未知")+"）："+errMsg(err).slice(0,180)+"。可取消后关闭镜像重试。";el.cancelRow.classList.add("on");el.loadBtn.disabled=false;el.loadBtn.textContent="重试加载";setStatus("模型加载失败","err");updateComposer();
     }
   }
 
