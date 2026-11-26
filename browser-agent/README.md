@@ -19,8 +19,8 @@
 
 通过 [WebLLM](https://github.com/mlc-ai/web-llm) 在 WebGPU 上推理，权重从公开模型列表下载，第一次之后走浏览器缓存。
 
-- **极速**：SmolLM2 135M，下载最小；
-- **平衡**：Qwen2.5 0.5B，规划能力更好；
+- **极速**：SmolLM2 135M，下载最小，但更容易跑偏；
+- **平衡（默认）**：Qwen2.5 0.5B，回复更可控；
 - **质量**：Llama 3.2 1B，回复更稳但更慢；
 - 默认勾选 **hf-mirror** 国内镜像；镜像不通时取消勾选重试；
 - 运行时优先 `esm.run`，失败会依次尝试 jsDelivr / unpkg；

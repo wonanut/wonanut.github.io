@@ -135,7 +135,7 @@ select:focus{border-color:rgba(94,234,212,.4)}
       <div class="panel-head"><span class="panel-title">本地模型</span><span class="status" id="modelStatus">未加载</span></div>
       <select id="modelTier" aria-label="模型档位">
         <option value="tiny">极速 · SmolLM2 135M（最小）</option>
-        <option value="balanced">平衡 · Qwen2.5 0.5B</option>
+        <option value="balanced" selected>平衡 · Qwen2.5 0.5B（推荐）</option>
         <option value="quality">质量 · Llama 3.2 1B</option>
       </select>
       <label class="mirror"><input type="checkbox" id="mirror" checked> hf-mirror 国内镜像</label>
@@ -152,6 +152,16 @@ select:focus{border-color:rgba(94,234,212,.4)}
         <button class="persona" data-persona="shanlan">山岚<small>温柔、慢一点、像朋友</small></button>
         <button class="persona" data-persona="ayan">阿岩<small>毒舌工程师、直接给结论</small></button>
       </div>
+    </section>
+
+    <section class="panel">
+      <div class="panel-head"><span class="panel-title">回复方式</span></div>
+      <select id="replyStyle" aria-label="回复方式">
+        <option value="concise">简短 · 先给结论</option>
+        <option value="normal" selected>自然 · 结论 + 解释</option>
+        <option value="deep">展开 · 多讲一点</option>
+      </select>
+      <p class="hint">模型答得散时，先切「简短」；仍不稳定可把模型档位换到「质量」。</p>
     </section>
 
     <section class="panel">
@@ -206,12 +216,12 @@ select:focus{border-color:rgba(94,234,212,.4)}
     personaName:document.getElementById("personaName"),personaDesc:document.getElementById("personaDesc"),chatStatus:document.getElementById("chatStatus"),
     welcome:document.getElementById("welcome"),messages:document.getElementById("messages"),input:document.getElementById("input"),
     sendBtn:document.getElementById("sendBtn"),stopBtn:document.getElementById("stopBtn"),composerHint:document.getElementById("composerHint"),
-    newChat:document.getElementById("newChat")
+    newChat:document.getElementById("newChat"),replyStyle:document.getElementById("replyStyle")
   };
   var PERSONAS={
-    echo:{name:"ECHO",desc:"一个住在浏览器里的本地对话者。问点什么。",system:"你是 ECHO，一个住在浏览器里的本地 AI。你说话简短、好奇、喜欢用比喻，但不要卖弄。用中文回答，除非用户要求其他语言。不要声称自己联网。",greet:"我在。想聊什么？"},
-    shanlan:{name:"山岚",desc:"慢一点、柔和一点，像坐在窗边的朋友。",system:"你是山岚，一个温柔、耐心、说话慢一点的本地 AI。用中文回答，先理解对方的感受，再给建议。不要过度鸡汤，也不要卖弄。",greet:"我在。慢慢说就好。"},
-    ayan:{name:"阿岩",desc:"毒舌但靠谱的工程师，先给结论。",system:"你是阿岩，一个直接、略带毒舌但靠谱的工程师。用中文回答，先给结论，再解释原因。可以吐槽，但不要人身攻击；不确定就说不确定。",greet:"说。别绕。"}
+    echo:{name:"ECHO",desc:"简短、好奇、爱用比喻。",system:"你是 ECHO，一个本地 AI 对话者。用中文回答。先直接回答，再补充；不要重复用户的问题，不要模拟对话双方，不要输出 Markdown 标记，不要声称自己联网。不确定就说不确定。",greet:"我在。想聊什么？"},
+    shanlan:{name:"山岚",desc:"温柔、耐心，像坐在窗边的朋友。",system:"你是山岚，一个温和、清晰的本地 AI。用中文回答。先回应对方的意思，再给建议；不要过度鸡汤，不要重复对方的话，不要输出 Markdown 标记。不确定就说不确定。",greet:"我在。慢慢说就好。"},
+    ayan:{name:"阿岩",desc:"直接、略带毒舌的工程师。",system:"你是阿岩，一个直接、略带毒舌但靠谱的工程师。用中文回答。先给结论，再解释原因；可以吐槽，但不要人身攻击，不要重复用户的问题，不要输出 Markdown 标记。不确定就说不确定。",greet:"说。别绕。"}
   };
   var currentPersona="echo",engine=null,webllm=null,busy=false,loading=false,genToken=0,
       loadStarted=0,loadPct=3,loadText="准备中",loadTimer=null;
@@ -346,22 +356,31 @@ select:focus{border-color:rgba(94,234,212,.4)}
   }
 
   /* ---------- chat ---------- */
+  function styleConfig(){
+    var s=el.replyStyle.value;
+    if(s==="concise")return {temperature:0.4,maxTokens:220,system:"回答要非常简短：最多 3 句话，先给结论，不展开。"};
+    if(s==="deep")return {temperature:0.7,maxTokens:700,system:"可以先给结论，再展开解释；最多 10 句话，不要重复和空话。"};
+    return {temperature:0.55,maxTokens:450,system:"先给结论，再做一两句解释；最多 6 句话，不要重复。"};
+  }
   function buildMessages(){
-    var msgs=[{role:"system",content:PERSONAS[currentPersona].system}];
-    history.slice(-16).forEach(function(m){msgs.push({role:m.role,content:m.content});});
+    var cfg=styleConfig();
+    var msgs=[{role:"system",content:PERSONAS[currentPersona].system+"\n"+cfg.system}];
+    history.slice(-14).forEach(function(m){msgs.push({role:m.role,content:m.content});});
     return msgs;
   }
   async function sendMessage(){
     if(!engine){setStatus("先加载模型","warn");el.loadNote.textContent="需要先下载并加载本地模型。也可以先看界面。";return;}
     var text=el.input.value.trim();if(!text||busy)return;
+    el.input.value="";el.input.style.height="";updateComposer();
     history.push({role:"user",content:text});renderMessage("user",text);save();
-    el.input.value="";el.welcome.style.display="none";setBusy(true);setStatus("生成中…","warn");
+    el.welcome.style.display="none";setBusy(true);setStatus("生成中…","warn");
     var bubble=renderMessage("assistant","");bubble.textContent="";
     var full="";var token=++genToken;
     try{
       var stream;
       try{
-        stream=await engine.chat.completions.create({messages:buildMessages(),temperature:0.85,max_tokens:600,stream:true});
+        var cfg=styleConfig();
+        stream=await engine.chat.completions.create({messages:buildMessages(),temperature:cfg.temperature,max_tokens:cfg.maxTokens,top_p:0.9,frequency_penalty:0.2,presence_penalty:0.15,stream:true});
       }catch(e){stream=null;}
       if(stream){
         for await (var chunk of stream){
@@ -371,11 +390,15 @@ select:focus{border-color:rgba(94,234,212,.4)}
         }
       }
       if(!full){
-        var res=await engine.chat.completions.create({messages:buildMessages(),temperature:0.85,max_tokens:600});
+        var cfg2=styleConfig();
+        var res=await engine.chat.completions.create({messages:buildMessages(),temperature:cfg2.temperature,max_tokens:cfg2.maxTokens,top_p:0.9,frequency_penalty:0.2,presence_penalty:0.15});
         full=res&&res.choices&&res.choices[0]&&res.choices[0].message?res.choices[0].message.content:"";
         bubble.textContent=full||"（模型没有返回内容）";
       }
+      full=String(full||"").replace(/\n{3,}/g,"\n\n").trim();
+      if(full.length>1800)full=full.slice(0,1800)+"…";
       if(!full)full="（模型没有返回内容）";
+      bubble.textContent=full;
       history.push({role:"assistant",content:full});save();setStatus("模型已就绪","ok");
     }catch(err){
       bubble.classList.add("error");bubble.textContent="生成失败："+errMsg(err);setStatus("生成失败","err");
