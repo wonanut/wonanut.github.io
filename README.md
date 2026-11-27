@@ -11,6 +11,7 @@ Doran（wonanut）的个人技术站点：开源课程、浏览器实验与工�
 - `browser-agent/` — ECHO，一个完全跑在浏览器里的迷你 agent
 - `agent-lab/` — Agent 实验室
 - `ai-basics/` — AI 基础课
+- `5g-core/` — 《5G 核心网系统课》（8 门课）
 
 站点是纯静态页面，部署在 GitHub Pages 上。除课程 demo 的公开模型/CDN 依赖外，不包含后端服务。
 

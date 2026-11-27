@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 会话与用户面：数据怎么出去 · 5G 核心网课程</title>
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="lesson-06">
+<div id="readBar" style="position:fixed;top:0;left:0;height:3px;width:0;z-index:100;background:linear-gradient(90deg,var(--brand),var(--teal));transition:width .1s linear"></div>
+<div class="scrim" data-action="menu"></div>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html" style="text-decoration:none">
+      <span class="logo">5GC</span>
+      <span><b>5G 核心网</b><small>系统学习课程</small></span>
+    </a>
+    <nav class="side-nav">
+      <a href="index.html"><span class="num">★</span>课程首页</a>
+      <a href="lesson-01.html" data-side-item="01" class=""><span class="num">01</span>坐标系</a>
+      <a href="lesson-02.html" data-side-item="02" class=""><span class="num">02</span>架构</a>
+      <a href="lesson-03.html" data-side-item="03" class=""><span class="num">03</span>协议与接口</a>
+      <a href="lesson-04.html" data-side-item="04" class=""><span class="num">04</span>标识与 QoS</a>
+      <a href="lesson-05.html" data-side-item="05" class=""><span class="num">05</span>注册与鉴权</a>
+      <a href="lesson-06.html" data-side-item="06" class="active"><span class="num">06</span>会话与用户面</a>
+      <a href="lesson-07.html" data-side-item="07" class=""><span class="num">07</span>移动性与语音</a>
+      <a href="lesson-08.html" data-side-item="08" class=""><span class="num">08</span>运维实战</a>
+    </nav>
+    <div class="side-foot">
+      <a class="site-back" href="../">← 返回个人主页</a>
+      <div class="prog">
+        <span data-progress-text>已学 0 / 8 门课</span>
+        <div class="prog-bar"><i data-progress-bar></i></div>
+      </div>
+      <button class="theme-btn" data-action="theme" id="themeBtn">☾ 切换到深色</button>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="wrap">
+        <div class="crumb">
+          <button class="menu-btn" data-action="menu">☰ 课程</button>
+          <a href="index.html">首页</a><span>/</span><b>06 会话与用户面：数据怎么出去</b>
+        </div>
+        <div class="top-actions">
+          <span class="hint" data-progress-pct>0%</span>
+        </div>
+      </div>
+    </header>
+    
+    <div class="wrap">
+      <div class="lesson-head">
+        <span class="kicker">第 06 课 · 流程 / 用户面</span>
+        <h1>会话与用户面：数据怎么出去</h1>
+        <p>PDU 会话建立 + N4 四类规则 + UPF 多锚点</p>
+        <div class="lesson-meta">
+          <span class="tag">时长 60 分钟</span>
+          <span class="tag">6 / 8</span>
+          <span class="tag">配套：学习指南第 06 章</span>
+        </div>
+      </div>
+      <article class="prose">
+
+<h2>本节要解决的问题</h2>
+<ul>
+  <li>点一下「上网」，PDU 会话是怎么建起来的？</li>
+  <li>SMF 怎么选 UPF？N4 上到底下发了什么？</li>
+  <li>MEC 场景的多锚点、ULCL 是怎么工作的？</li>
+</ul>
+
+<h2>一、PDU 会话建立时序</h2>
+<pre><code>UE --(NAS PDU Session Est Req: PSI, DNN, S-NSSAI, SSC)--&gt; AMF
+AMF --N11 Nsmf_PDUSession_CreateSMContext--&gt; SMF     （SMF 由 NRF 发现）
+SMF --N10 Nudm_SDM_Get--&gt; UDM      （取 DNN/切片签约、QoS）
+SMF --N7 Npcf_SMPolicyControl_Create--&gt; PCF  （取 PCC 规则）
+SMF --N4 PFCP Session Establishment--&gt; UPF   （PDR/FAR/QER/URR，分配 CN 隧道）
+SMF --N1N2MessageTransfer--&gt; AMF
+AMF --NGAP PDU Session Resource Setup Request--&gt; gNB
+gNB --RRC Reconfiguration(DRB + NAS PDU Session Est Accept)--&gt; UE
+gNB --NGAP PDU Session Resource Setup Response--&gt; AMF
+AMF --N11 UpdateSMContext--&gt; SMF
+SMF --N4 PFCP Session Modification(AN 隧道)--&gt; UPF
+UE &lt;====== 用户面数据（N3 GTP-U）======&gt; UPF</code></pre>
+
+<h2>二、N4 四类规则怎么配合</h2>
+<p>上行：UE 发出的包先匹配 <strong>PDR</strong>（源接口=AN，UE IP=分配地址），再由 <strong>FAR</strong> 决定从 N6 出去；<strong>QER</strong> 决定限速与 QoS；<strong>URR</strong> 统计用量上报计费。</p>
+<p>下行：从 N6 进来的包匹配另一个 PDR，由 FAR 封装 GTP-U 送到 gNB（TEID 来自 AN 隧道信息）。</p>
+<div class="callout warn"><span class="ico">排障</span><div><p>用户面不通，最先核对：<strong>PDR 的 UE IP 是否与实际分配一致</strong>、<strong>FAR 的 TEID 是否与 gNB 侧一致</strong>、<strong>N3 路由/ACL 是否放通</strong>。</p></div></div>
+
+<h2>三、UPF 的多锚点能力</h2>
+<table>
+  <thead><tr><th>概念</th><th>作用</th></tr></thead>
+  <tbody>
+    <tr><td>PSA（PDU Session Anchor）</td><td>会话锚点，分配 UE IP、连 N6</td></tr>
+    <tr><td>I-UPF</td><td>中间 UPF，做 N3→N9 中继</td></tr>
+    <tr><td>ULCL</td><td>上行分类器，按目的地址分流到本地 DN</td></tr>
+    <tr><td>BP</td><td>分支点，IPv6 多归属场景</td></tr>
+    <tr><td>DNAI</td><td>数据网络接入标识，配合 AF 影响选路</td></tr>
+  </tbody>
+</table>
+<div class="callout tip"><span class="ico">MEC</span><div><p>边缘计算 = 「本地 UPF + ULCL 分流 + 本地 DN」。用户访问本地业务时流量不出园区，其余流量仍回中心。运维重点是<strong>本地分流规则是否生效</strong>与<strong>N9 链路质量</strong>。</p></div></div>
+
+<h2>四、会话建立失败排查</h2>
+<ul>
+  <li>SMF 选不出：切片/DNN 无匹配的 SMF 实例。</li>
+  <li>N4 建链失败：UPF 无资源、地址池耗尽、PFCP 链路断。</li>
+  <li>PCF 无策略：签约与 DNN 不一致。</li>
+  <li>gNB 侧失败：N3 不可达、无线资源不足导致 QoS Flow 建不起来。</li>
+</ul>
+
+<h2>本节自测</h2>
+<ol>
+  <li>SMF 选 UPF 的依据有哪些？</li>
+  <li>N4 上 PDR/FAR/QER/URR 分别在哪一步下发？</li>
+  <li>ULCL 和 BP 的区别是什么？</li>
+</ol>
+
+      </article>
+      <div class="lesson-foot">
+        <div class="done-row">
+          <button class="btn primary" id="doneBtn" data-lesson="06">标记本课完成</button>
+          <span class="hint">进度保存在本机浏览器，换设备不通用。</span>
+        </div>
+        <div class="pager">
+          <a class="prev" href="lesson-05.html"><small>← 上一课</small><b>05 注册与鉴权：一次开机发生了什么</b></a>
+          <a class="next" href="lesson-07.html"><small>下一课 →</small><b>07 移动性与语音：切换、寻呼、VoNR</b></a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

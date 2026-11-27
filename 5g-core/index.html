@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5G 核心网系统学习课程</title>
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="index">
+<div id="readBar" style="position:fixed;top:0;left:0;height:3px;width:0;z-index:100;background:linear-gradient(90deg,var(--brand),var(--teal));transition:width .1s linear"></div>
+<div class="scrim" data-action="menu"></div>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html" style="text-decoration:none">
+      <span class="logo">5GC</span>
+      <span><b>5G 核心网</b><small>系统学习课程</small></span>
+    </a>
+    <nav class="side-nav">
+      <a href="index.html" class="active"><span class="num">★</span>课程首页</a>
+      <a href="lesson-01.html" data-side-item="01" class=""><span class="num">01</span>坐标系</a>
+      <a href="lesson-02.html" data-side-item="02" class=""><span class="num">02</span>架构</a>
+      <a href="lesson-03.html" data-side-item="03" class=""><span class="num">03</span>协议与接口</a>
+      <a href="lesson-04.html" data-side-item="04" class=""><span class="num">04</span>标识与 QoS</a>
+      <a href="lesson-05.html" data-side-item="05" class=""><span class="num">05</span>注册与鉴权</a>
+      <a href="lesson-06.html" data-side-item="06" class=""><span class="num">06</span>会话与用户面</a>
+      <a href="lesson-07.html" data-side-item="07" class=""><span class="num">07</span>移动性与语音</a>
+      <a href="lesson-08.html" data-side-item="08" class=""><span class="num">08</span>运维实战</a>
+    </nav>
+    <div class="side-foot">
+      <a class="site-back" href="../">← 返回个人主页</a>
+      <div class="prog">
+        <span data-progress-text>已学 0 / 8 门课</span>
+        <div class="prog-bar"><i data-progress-bar></i></div>
+      </div>
+      <button class="theme-btn" data-action="theme" id="themeBtn">☾ 切换到深色</button>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="wrap">
+        <div class="crumb">
+          <button class="menu-btn" data-action="menu">☰ 课程</button>
+          <a href="index.html">首页</a><span>/</span><b>课程首页</b>
+        </div>
+        <div class="top-actions">
+          <span class="hint" data-progress-pct>0%</span>
+        </div>
+      </div>
+    </header>
+    
+    <div class="wrap">
+      <section class="hero">
+        <span class="kicker">8 门课 · 12 周 · 从架构到运维</span>
+        <h1>把 5G 核心网<br><em>从「背网元」变成「会排障」</em></h1>
+        <p>核心网只解决三件事：身份与安全、连接与移动、策略与计费。这 8 门课按「坐标系 → 架构 → 协议 → 流程 → 运维」排好顺序，每门课都能落到一条信令、一个指标、一次抓包。</p>
+        <div class="facts">
+          <div class="fact"><b>8 门</b>课程模块</div>
+          <div class="fact"><b>12 周</b>学习路径</div>
+          <div class="fact"><b>16 章</b>配套文档</div>
+          <div class="fact"><b>0 元</b>开源实验栈</div>
+        </div>
+      </section>
+
+      <div class="section-head">
+        <h2>课程目录</h2>
+        <span data-progress-text>已学 0 / 8 门课</span>
+      </div>
+      <div class="cards">
+      <a class="card" href="lesson-01.html" data-lesson-card="01">
+        <div class="c-top"><span class="c-idx">01</span><span class="c-dur">45 分钟</span></div>
+        <h3>坐标系：核心网到底在干什么</h3>
+        <p>用「三件事」把 2G 到 5G 串起来，并用一张表把 EPC 网元映射到 5GC。</p>
+        <div class="tags"><span class="tag">基础</span><span class="tag">演进</span></div>
+        <span class="go">开始学习 →</span>
+      </a>
+      <a class="card" href="lesson-02.html" data-lesson-card="02">
+        <div class="c-top"><span class="c-idx">02</span><span class="c-dur">60 分钟</span></div>
+        <h3>架构：SBA 与网元职责</h3>
+        <p>三层视角看 5GC，逐个说清 NF 职责，再区分参考点与服务接口。</p>
+        <div class="tags"><span class="tag">架构</span><span class="tag">SBA</span></div>
+        <span class="go">开始学习 →</span>
+      </a>
+      <a class="card" href="lesson-03.html" data-lesson-card="03">
+        <div class="c-top"><span class="c-idx">03</span><span class="c-dur">60 分钟</span></div>
+        <h3>协议与接口：抓包时认得的每一层</h3>
+        <p>N1/N2/N3/N4/SBI 的封装、关键消息与 Wireshark 抓包要点。</p>
+        <div class="tags"><span class="tag">协议</span><span class="tag">抓包</span></div>
+        <span class="go">开始学习 →</span>
+      </a>
+      <a class="card" href="lesson-04.html" data-lesson-card="04">
+        <div class="c-top"><span class="c-idx">04</span><span class="c-dur">45 分钟</span></div>
+        <h3>标识与 QoS：必须背的数据</h3>
+        <p>身份标识、切片标识、5QI 表、会话连续性与 URSP，考试与实战都高频。</p>
+        <div class="tags"><span class="tag">标识</span><span class="tag">QoS</span></div>
+        <span class="go">开始学习 →</span>
+      </a>
+      <a class="card" href="lesson-05.html" data-lesson-card="05">
+        <div class="c-top"><span class="c-idx">05</span><span class="c-dur">50 分钟</span></div>
+        <h3>注册与鉴权：一次开机发生了什么</h3>
+        <p>逐条拆解注册时序，讲清鉴权向量与密钥层级，并给出失败排查方向。</p>
+        <div class="tags"><span class="tag">流程</span><span class="tag">安全</span></div>
+        <span class="go">开始学习 →</span>
+      </a>
+      <a class="card" href="lesson-06.html" data-lesson-card="06">
+        <div class="c-top"><span class="c-idx">06</span><span class="c-dur">60 分钟</span></div>
+        <h3>会话与用户面：数据怎么出去</h3>
+        <p>从 NAS 会话请求到 GTP-U 隧道打通，讲清 SMF 选 UPF、N4 下发规则与 ULCL 分流。</p>
+        <div class="tags"><span class="tag">流程</span><span class="tag">用户面</span></div>
+        <span class="go">开始学习 →</span>
+      </a>
+      <a class="card" href="lesson-07.html" data-lesson-card="07">
+        <div class="c-top"><span class="c-idx">07</span><span class="c-dur">55 分钟</span></div>
+        <h3>移动性与语音：切换、寻呼、VoNR</h3>
+        <p>去注册、服务请求、寻呼、Xn/N2 切换、4G/5G 互操作与 VoNR/EPS Fallback。</p>
+        <div class="tags"><span class="tag">流程</span><span class="tag">语音</span></div>
+        <span class="go">开始学习 →</span>
+      </a>
+      <a class="card" href="lesson-08.html" data-lesson-card="08">
+        <div class="c-top"><span class="c-idx">08</span><span class="c-dur">70 分钟</span></div>
+        <h3>运维实战：把监控跑成闭环</h3>
+        <p>从指标口径到抓包定位，再到割接回退与开源实验栈，最后给 30/60/90 天路线。</p>
+        <div class="tags"><span class="tag">运维</span><span class="tag">排障</span></div>
+        <span class="go">开始学习 →</span>
+      </a>
+      </div>
+
+      <div class="section-head">
+        <h2>12 周学习路径</h2>
+        <span>每周 8~10 小时</span>
+      </div>
+      <div class="path">
+        <div class="step"><b>阶段一 · 第 1–4 周</b><h4>打地基</h4><p>课 01–02：演进史、EPC 对照、SBA 架构与 NF 职责。目标：默画架构图。</p></div>
+        <div class="step"><b>阶段二 · 第 5–8 周</b><h4>跑流程</h4><p>课 03–05：协议、标识与 QoS、注册鉴权。目标：手画注册时序。</p></div>
+        <div class="step"><b>阶段三 · 第 9–10 周</b><h4>动手</h4><p>课 06–07 + 实验：会话、移动性、语音。目标：抓包还原一次完整流程。</p></div>
+        <div class="step"><b>阶段四 · 第 11–12 周</b><h4>上运维</h4><p>课 08：KPI、故障定位、割接、实验栈。目标：独立跑通「看指标→抓包→给结论」。</p></div>
+      </div>
+
+      <div class="section-head"><h2>怎么用这套课</h2><span>三条建议</span></div>
+      <div class="callout key"><span class="ico">01</span><div><p>每门课先看正文里的图和表，再读文字，最后自己默画一遍。画不出来，等于没学会。</p></div></div>
+      <div class="callout tip"><span class="ico">02</span><div><p>每门课结尾的「本节自测」必须能口头答出来。答不出就回到对应小节重读，不要往下走。</p></div></div>
+      <div class="callout warn"><span class="ico">03</span><div><p>课 06 之后就开始搭实验环境（free5GC + UERANSIM）。抓一次包，胜过读十遍规范。</p></div></div>
+
+      <p class="hint" style="margin:34px 0 0">配套材料：《5G 核心网系统学习指南》（16 章 + 4 附录）与单页学习地图。内容对标 3GPP TS 23.501 / 23.502 / 28.552，版本信息截至 2026-11。</p>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 运维实战：把监控跑成闭环 · 5G 核心网课程</title>
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="lesson-08">
+<div id="readBar" style="position:fixed;top:0;left:0;height:3px;width:0;z-index:100;background:linear-gradient(90deg,var(--brand),var(--teal));transition:width .1s linear"></div>
+<div class="scrim" data-action="menu"></div>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html" style="text-decoration:none">
+      <span class="logo">5GC</span>
+      <span><b>5G 核心网</b><small>系统学习课程</small></span>
+    </a>
+    <nav class="side-nav">
+      <a href="index.html"><span class="num">★</span>课程首页</a>
+      <a href="lesson-01.html" data-side-item="01" class=""><span class="num">01</span>坐标系</a>
+      <a href="lesson-02.html" data-side-item="02" class=""><span class="num">02</span>架构</a>
+      <a href="lesson-03.html" data-side-item="03" class=""><span class="num">03</span>协议与接口</a>
+      <a href="lesson-04.html" data-side-item="04" class=""><span class="num">04</span>标识与 QoS</a>
+      <a href="lesson-05.html" data-side-item="05" class=""><span class="num">05</span>注册与鉴权</a>
+      <a href="lesson-06.html" data-side-item="06" class=""><span class="num">06</span>会话与用户面</a>
+      <a href="lesson-07.html" data-side-item="07" class=""><span class="num">07</span>移动性与语音</a>
+      <a href="lesson-08.html" data-side-item="08" class="active"><span class="num">08</span>运维实战</a>
+    </nav>
+    <div class="side-foot">
+      <a class="site-back" href="../">← 返回个人主页</a>
+      <div class="prog">
+        <span data-progress-text>已学 0 / 8 门课</span>
+        <div class="prog-bar"><i data-progress-bar></i></div>
+      </div>
+      <button class="theme-btn" data-action="theme" id="themeBtn">☾ 切换到深色</button>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="wrap">
+        <div class="crumb">
+          <button class="menu-btn" data-action="menu">☰ 课程</button>
+          <a href="index.html">首页</a><span>/</span><b>08 运维实战：把监控跑成闭环</b>
+        </div>
+        <div class="top-actions">
+          <span class="hint" data-progress-pct>0%</span>
+        </div>
+      </div>
+    </header>
+    
+    <div class="wrap">
+      <div class="lesson-head">
+        <span class="kicker">第 08 课 · 运维 / 排障</span>
+        <h1>运维实战：把监控跑成闭环</h1>
+        <p>KPI、分层定位、故障案例、割接与实验</p>
+        <div class="lesson-meta">
+          <span class="tag">时长 70 分钟</span>
+          <span class="tag">8 / 8</span>
+          <span class="tag">配套：学习指南第 08 章</span>
+        </div>
+      </div>
+      <article class="prose">
+
+<h2>本节要解决的问题</h2>
+<ul>
+  <li>核心网 KPI 怎么算、异常时往哪怀疑？</li>
+  <li>一次故障，如何用「分层 + 二分」快速收敛？</li>
+  <li>割接为什么最容易出事故？怎么做才安全？</li>
+</ul>
+
+<h2>一、核心 KPI 清单（口径 + 异常方向）</h2>
+<table>
+  <thead><tr><th>KPI</th><th>大致口径</th><th>异常时优先怀疑</th></tr></thead>
+  <tbody>
+    <tr><td>注册成功率</td><td>注册成功 / 注册请求</td><td>鉴权、切片、AMF 选择、UDM/NRF、SCTP</td></tr>
+    <tr><td>PDU 会话建立成功率</td><td>成功建立 / 请求建立</td><td>SMF 选择、UPF 资源、IP 池、PCF、N3</td></tr>
+    <tr><td>业务请求成功率</td><td>Service Request 成功 / 请求</td><td>寻呼、N2 恢复、鉴权上下文</td></tr>
+    <tr><td>切换成功率</td><td>成功切换 / 切换尝试</td><td>Xn/N2、邻区、资源、N26</td></tr>
+    <tr><td>端到端时延</td><td>UE↔UPF(N6) RTT</td><td>传输、UPF 转发、调度、切片 QoS</td></tr>
+    <tr><td>丢包率 / 吞吐</td><td>上下行统计</td><td>拥塞、MTU、ACL、GTP 隧道</td></tr>
+    <tr><td>NF 可用性</td><td>心跳 / 服务注册状态</td><td>进程、K8s、网络、NRF 连接</td></tr>
+  </tbody>
+</table>
+<div class="callout warn"><span class="ico">注意</span><div><p>口径不同结论就不同（是否含重试、是否含特定失败码）。看指标前先确认定义，门限以本省现网基线为准。可参考 TS 28.552 / 28.554。经验阈值：UPF CPU/会话数持续 &gt;70% 启动扩容评估。</p></div></div>
+
+<h2>二、分层 + 二分定位法</h2>
+<pre><code>终端/UE → 无线(RAN) → 承载(传输) → 核心网(5GC) → 业务平台(IMS/Internet)</code></pre>
+<ul>
+  <li>能注册不能上网 → SMF/UPF/PCF/N3。</li>
+  <li>能上网不能打电话 → IMS/P-CSCF/QoS Flow/Fallback。</li>
+  <li>单用户故障 → 签约/终端/位置。</li>
+  <li>区域性故障 → AMF/UPF/传输/切片。</li>
+  <li>全量故障 → NRF/UDM/CHF/DNS/证书/时钟。</li>
+</ul>
+
+<h2>三、故障案例库</h2>
+<table>
+  <thead><tr><th>现象</th><th>可能根因</th><th>验证手段</th></tr></thead>
+  <tbody>
+    <tr><td>批量注册失败</td><td>AMF 注册不上 NRF、UDM 不可达、密钥错、时钟偏移</td><td>NF Profile、N8/N12 抓包、NTP</td></tr>
+    <tr><td>注册成功但无网</td><td>SMF 选不出、UPF 无资源、IP 池耗尽</td><td>N11 响应码、N4 建链、地址池水位</td></tr>
+    <tr><td>用户面不通</td><td>PDR 错、TEID 不一致、N3 路由/ACL、MTU</td><td>N3 抓包、N4 规则比对</td></tr>
+    <tr><td>下行数据不到</td><td>寻呼失败、Session Report 未上报、TAI List 错</td><td>Paging 记录、Session Report</td></tr>
+    <tr><td>VoNR 呼叫失败</td><td>P-CSCF 发现失败、IMS 注册失败、5QI=1 建不起来</td><td>PCO/DHCP、SIP 抓包</td></tr>
+    <tr><td>切片业务失败</td><td>S-NSSAI 未配、NSSF 选不到、NSAC 达上限</td><td>签约、Allowed NSSAI、切片水位</td></tr>
+    <tr><td>突发大面积中断</td><td>证书过期、DNS 故障、时钟失步、NRF 故障</td><td>证书有效期、DNS、NTP</td></tr>
+  </tbody>
+</table>
+
+<h2>四、割接五步法</h2>
+<ol>
+  <li><strong>方案</strong>：影响范围、回退点、验证点、责任人、时间窗。</li>
+  <li><strong>预演</strong>：灰度环境验证，准备回退脚本。</li>
+  <li><strong>执行</strong>：按步骤打勾，每步验证 KPI、告警、拨测。</li>
+  <li><strong>回退</strong>：明确触发条件（如 KPI 下跌超阈值持续 N 分钟）。</li>
+  <li><strong>复盘</strong>：记录、问题清单、知识库。</li>
+</ol>
+
+<h2>五、动手实验栈</h2>
+<table>
+  <thead><tr><th>组件</th><th>推荐</th></tr></thead>
+  <tbody>
+    <tr><td>5GC</td><td>free5GC v4.3.0（2026-09，Rel-17 SBI、含 SCP）或 Open5GS v2.7.6</td></tr>
+    <tr><td>RAN 模拟</td><td>UERANSIM 3.2.6（内置 USIM）</td></tr>
+    <tr><td>真实协议栈</td><td>srsRAN Project 25.04 / OAI（配 ZMQ）</td></tr>
+    <tr><td>抓包</td><td>Wireshark（ngap/pfcp/gtp/nas-5gs/http2）</td></tr>
+  </tbody>
+</table>
+<div class="callout tip"><span class="ico">推荐</span><div><p>先跑通「注册 → 上网 → 抓包还原流程」，再故意停掉 UPF/PCF 观察失败现象。<strong>故意制造故障是最好的老师。</strong></p></div></div>
+
+<h2>六、新核心网运维 30/60/90 天</h2>
+<table>
+  <thead><tr><th>阶段</th><th>目标</th><th>动作</th></tr></thead>
+  <tbody>
+    <tr><td>第 1–2 周</td><td>认网</td><td>画全网拓扑；认全 NF 与接口；跟班值班；通读告警手册</td></tr>
+    <tr><td>第 3–4 周</td><td>动手</td><td>独立处理 P3 告警；练 N1/N2/N4 抓包；跑一次拨测</td></tr>
+    <tr><td>第 5–8 周</td><td>出活</td><td>割接旁站 1 次；独立出 1 份 KPI 周报；整理 5 个案例</td></tr>
+    <tr><td>第 9–12 周</td><td>独立</td><td>主导 1 次小变更；写 1 份复盘；通过上岗考核</td></tr>
+  </tbody>
+</table>
+
+<h2>本节自测</h2>
+<ol>
+  <li>注册成功率突然下降，你的排查顺序是什么？</li>
+  <li>能注册不能上网，如何用抓包二分定位？</li>
+  <li>割接的回退触发条件应该怎么定？</li>
+</ol>
+
+      </article>
+      <div class="lesson-foot">
+        <div class="done-row">
+          <button class="btn primary" id="doneBtn" data-lesson="08">标记本课完成</button>
+          <span class="hint">进度保存在本机浏览器，换设备不通用。</span>
+        </div>
+        <div class="pager">
+          <a class="prev" href="lesson-07.html"><small>← 上一课</small><b>07 移动性与语音：切换、寻呼、VoNR</b></a>
+          
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

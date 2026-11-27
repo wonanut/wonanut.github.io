@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 移动性与语音：切换、寻呼、VoNR · 5G 核心网课程</title>
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="lesson-07">
+<div id="readBar" style="position:fixed;top:0;left:0;height:3px;width:0;z-index:100;background:linear-gradient(90deg,var(--brand),var(--teal));transition:width .1s linear"></div>
+<div class="scrim" data-action="menu"></div>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html" style="text-decoration:none">
+      <span class="logo">5GC</span>
+      <span><b>5G 核心网</b><small>系统学习课程</small></span>
+    </a>
+    <nav class="side-nav">
+      <a href="index.html"><span class="num">★</span>课程首页</a>
+      <a href="lesson-01.html" data-side-item="01" class=""><span class="num">01</span>坐标系</a>
+      <a href="lesson-02.html" data-side-item="02" class=""><span class="num">02</span>架构</a>
+      <a href="lesson-03.html" data-side-item="03" class=""><span class="num">03</span>协议与接口</a>
+      <a href="lesson-04.html" data-side-item="04" class=""><span class="num">04</span>标识与 QoS</a>
+      <a href="lesson-05.html" data-side-item="05" class=""><span class="num">05</span>注册与鉴权</a>
+      <a href="lesson-06.html" data-side-item="06" class=""><span class="num">06</span>会话与用户面</a>
+      <a href="lesson-07.html" data-side-item="07" class="active"><span class="num">07</span>移动性与语音</a>
+      <a href="lesson-08.html" data-side-item="08" class=""><span class="num">08</span>运维实战</a>
+    </nav>
+    <div class="side-foot">
+      <a class="site-back" href="../">← 返回个人主页</a>
+      <div class="prog">
+        <span data-progress-text>已学 0 / 8 门课</span>
+        <div class="prog-bar"><i data-progress-bar></i></div>
+      </div>
+      <button class="theme-btn" data-action="theme" id="themeBtn">☾ 切换到深色</button>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="wrap">
+        <div class="crumb">
+          <button class="menu-btn" data-action="menu">☰ 课程</button>
+          <a href="index.html">首页</a><span>/</span><b>07 移动性与语音：切换、寻呼、VoNR</b>
+        </div>
+        <div class="top-actions">
+          <span class="hint" data-progress-pct>0%</span>
+        </div>
+      </div>
+    </header>
+    
+    <div class="wrap">
+      <div class="lesson-head">
+        <span class="kicker">第 07 课 · 流程 / 语音</span>
+        <h1>移动性与语音：切换、寻呼、VoNR</h1>
+        <p>人动起来之后，网络做了什么</p>
+        <div class="lesson-meta">
+          <span class="tag">时长 55 分钟</span>
+          <span class="tag">7 / 8</span>
+          <span class="tag">配套：学习指南第 07 章</span>
+        </div>
+      </div>
+      <article class="prose">
+
+<h2>本节要解决的问题</h2>
+<ul>
+  <li>待机时来了下行数据，网络怎么找到你？</li>
+  <li>从一个基站走到另一个基站，会话为什么不断？</li>
+  <li>5G 打电话到底走 VoNR 还是回落 4G？</li>
+</ul>
+
+<h2>一、去注册与服务请求</h2>
+<ul>
+  <li><strong>去注册</strong>：UE 或 AMF 发起 → AMF 释放 SMF 会话（N11）→ UDM 去注册 → 释放 N2/N3 → 释放 RRC。</li>
+  <li><strong>服务请求</strong>：CM-IDLE 下有上行数据 → UE 发 Service Request → AMF 恢复 N2 → SMF 恢复 N3（N4 Modification）。</li>
+</ul>
+
+<h2>二、寻呼（Paging）</h2>
+<pre><code>下行数据 → UPF --N4 Session Report(Downlink Data Report)--&gt; SMF
+SMF → AMF → 在 TAI List 内发 NGAP Paging → gNB 空口寻呼
+UE → Service Request → AMF 恢复连接 → SMF 恢复隧道 → 数据下发</code></pre>
+
+<h2>三、切换</h2>
+<h3>Xn 切换（gNB 间直连）</h3>
+<pre><code>测量报告 → 源 gNB --Handover Request--&gt; 目标 gNB（准入，返回目标隧道）
+源 gNB --RRC Reconfiguration(目标小区)--&gt; UE
+UE 接入目标 → 目标 gNB --Path Switch Request--&gt; AMF
+AMF → SMF → N4 修改 UPF 下行隧道 → 释放源侧资源</code></pre>
+<h3>N2 切换</h3>
+<p>无 Xn 或跨 AMF 时，经 AMF 转发 <code>Handover Required</code>，目标侧准备后执行，再做路径切换。</p>
+<h3>4G/5G 互操作</h3>
+<ul>
+  <li>有 <strong>N26</strong> 接口可做切换（SMF 与 PGW-C 合设、UPF 与 PGW-U 合设）。</li>
+  <li>无 N26 时走重定向/重选，业务可能短暂中断。</li>
+</ul>
+
+<h2>四、语音：VoNR 与 EPS Fallback</h2>
+<table>
+  <thead><tr><th>方案</th><th>怎么做</th><th>关键点</th></tr></thead>
+  <tbody>
+    <tr><td>VoNR</td><td>IMS 走 5G：建立 DNN=ims 的 PDU 会话 → 通过 PCO/DHCP 获取 P-CSCF → SIP REGISTER → 呼叫时建 5QI=1 的 GBR QoS Flow</td><td>P-CSCF 发现、IMS 注册、QoS Flow 建立</td></tr>
+    <tr><td>EPS Fallback</td><td>NR 不支持语音或未配 VoNR 时，呼叫触发后通过切换/重定向落到 LTE，走 VoLTE</td><td>Fallback 门限与策略、切换成功率</td></tr>
+  </tbody>
+</table>
+
+<h2>五、典型失败原因</h2>
+<ul>
+  <li>切换失败：Xn/N2 链路断、目标资源不足、邻区/PCI 配置错、N26 未配、安全上下文不一致。</li>
+  <li>VoNR 失败：P-CSCF 发现失败、IMS 注册失败、5QI=1 承载建不起来、Fallback 未触发。</li>
+</ul>
+
+<h2>本节自测</h2>
+<ol>
+  <li>Path Switch 的作用是什么？没有它会怎样？</li>
+  <li>寻呼失败时，你会先看 N4 还是 N2？为什么？</li>
+  <li>EPS Fallback 和 VoNR 的选择由谁决定？</li>
+</ol>
+
+      </article>
+      <div class="lesson-foot">
+        <div class="done-row">
+          <button class="btn primary" id="doneBtn" data-lesson="07">标记本课完成</button>
+          <span class="hint">进度保存在本机浏览器，换设备不通用。</span>
+        </div>
+        <div class="pager">
+          <a class="prev" href="lesson-06.html"><small>← 上一课</small><b>06 会话与用户面：数据怎么出去</b></a>
+          <a class="next" href="lesson-08.html"><small>下一课 →</small><b>08 运维实战：把监控跑成闭环</b></a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

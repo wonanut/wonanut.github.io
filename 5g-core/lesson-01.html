@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 坐标系：核心网到底在干什么 · 5G 核心网课程</title>
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="lesson-01">
+<div id="readBar" style="position:fixed;top:0;left:0;height:3px;width:0;z-index:100;background:linear-gradient(90deg,var(--brand),var(--teal));transition:width .1s linear"></div>
+<div class="scrim" data-action="menu"></div>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html" style="text-decoration:none">
+      <span class="logo">5GC</span>
+      <span><b>5G 核心网</b><small>系统学习课程</small></span>
+    </a>
+    <nav class="side-nav">
+      <a href="index.html"><span class="num">★</span>课程首页</a>
+      <a href="lesson-01.html" data-side-item="01" class="active"><span class="num">01</span>坐标系</a>
+      <a href="lesson-02.html" data-side-item="02" class=""><span class="num">02</span>架构</a>
+      <a href="lesson-03.html" data-side-item="03" class=""><span class="num">03</span>协议与接口</a>
+      <a href="lesson-04.html" data-side-item="04" class=""><span class="num">04</span>标识与 QoS</a>
+      <a href="lesson-05.html" data-side-item="05" class=""><span class="num">05</span>注册与鉴权</a>
+      <a href="lesson-06.html" data-side-item="06" class=""><span class="num">06</span>会话与用户面</a>
+      <a href="lesson-07.html" data-side-item="07" class=""><span class="num">07</span>移动性与语音</a>
+      <a href="lesson-08.html" data-side-item="08" class=""><span class="num">08</span>运维实战</a>
+    </nav>
+    <div class="side-foot">
+      <a class="site-back" href="../">← 返回个人主页</a>
+      <div class="prog">
+        <span data-progress-text>已学 0 / 8 门课</span>
+        <div class="prog-bar"><i data-progress-bar></i></div>
+      </div>
+      <button class="theme-btn" data-action="theme" id="themeBtn">☾ 切换到深色</button>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="wrap">
+        <div class="crumb">
+          <button class="menu-btn" data-action="menu">☰ 课程</button>
+          <a href="index.html">首页</a><span>/</span><b>01 坐标系：核心网到底在干什么</b>
+        </div>
+        <div class="top-actions">
+          <span class="hint" data-progress-pct>0%</span>
+        </div>
+      </div>
+    </header>
+    
+    <div class="wrap">
+      <div class="lesson-head">
+        <span class="kicker">第 01 课 · 基础 / 演进</span>
+        <h1>坐标系：核心网到底在干什么</h1>
+        <p>先搞清楚问题，再记网元名</p>
+        <div class="lesson-meta">
+          <span class="tag">时长 45 分钟</span>
+          <span class="tag">1 / 8</span>
+          <span class="tag">配套：学习指南第 01 章</span>
+        </div>
+      </div>
+      <article class="prose">
+
+<h2>本节要解决的问题</h2>
+<ul>
+  <li>核心网到底负责什么？为什么它必须存在？</li>
+  <li>从 2G 到 5G，核心网是「怎么变」的？</li>
+  <li>看到 5GC 的一堆网元名，先记住哪个对应哪个？</li>
+</ul>
+
+<h2>一、核心网只解决三件事</h2>
+<p>不管哪一代，核心网都在回答三个问题。把任何网元往这三类里放，你就不会乱。</p>
+<div class="kv">
+  <div class="item"><b>身份与安全</b><span>你是谁？能不能连？—— 鉴权、加密、签约</span></div>
+  <div class="item"><b>连接与移动</b><span>你在哪？数据往哪送？—— 注册、会话、切换、寻呼</span></div>
+  <div class="item"><b>策略与计费</b><span>你能用什么业务、什么质量、怎么收钱？—— QoS、策略、计费</span></div>
+</div>
+
+<h2>二、演进脉络：理解「拆与合」</h2>
+<table>
+  <thead><tr><th>代际</th><th>核心网</th><th>关键特征</th><th>遗留问题</th></tr></thead>
+  <tbody>
+    <tr><td>2G/3G</td><td>CS 域 + PS 域</td><td>语音走电路、数据走分组，两套网</td><td>双域维护、成本高</td></tr>
+    <tr><td>4G（EPC）</td><td>MME / SGW / PGW / HSS / PCRF</td><td>全 IP、控制与承载分离</td><td>网元是黑盒、接口私有、扩展性差</td></tr>
+    <tr><td>5G（5GC）</td><td>SBA 服务化架构</td><td>控制面/用户面彻底分离（CUPS）、网元拆成服务、HTTP/2 + JSON</td><td>复杂度上升、跨 NF 排障难</td></tr>
+  </tbody>
+</table>
+<div class="callout key"><span class="ico">关键</span><div><p>5GC 把 EPC 的「整机网元」拆成了「微服务」，把点对点接口换成了「服务调用」。所以 5G 排障时，<strong>「服务注册/发现通不通」和「信令通不通」同等重要</strong>。</p></div></div>
+
+<h2>三、EPC → 5GC 网元对照（背下来）</h2>
+<table>
+  <thead><tr><th>EPC</th><th>5GC</th><th>变化说明</th></tr></thead>
+  <tbody>
+    <tr><td>MME</td><td>AMF</td><td>只保留接入与移动性管理，会话管理剥离给 SMF</td></tr>
+    <tr><td>SGW-C / PGW-C</td><td>SMF</td><td>会话管理 + UE IP 分配 + UPF 选择</td></tr>
+    <tr><td>SGW-U / PGW-U</td><td>UPF</td><td>用户面锚点，支持多锚点、ULCL/BP</td></tr>
+    <tr><td>HSS</td><td>UDM + UDR</td><td>逻辑与数据分离，UDR 存数据</td></tr>
+    <tr><td>PCRF</td><td>PCF</td><td>策略，新增 URSP（UE 路由选择策略）</td></tr>
+    <tr><td>—</td><td>NRF</td><td><strong>新增</strong>：服务注册与发现，5GC 的「通讯录」</td></tr>
+    <tr><td>—</td><td>NSSF</td><td><strong>新增</strong>：切片选择</td></tr>
+    <tr><td>—</td><td>NEF</td><td><strong>新增</strong>：能力开放</td></tr>
+    <tr><td>—</td><td>NWDAF</td><td><strong>新增</strong>：网络数据分析</td></tr>
+    <tr><td>—</td><td>AUSF</td><td>从 HSS 拆出的鉴权服务</td></tr>
+    <tr><td>—</td><td>CHF</td><td>融合计费</td></tr>
+    <tr><td>—</td><td>SEPP</td><td><strong>新增</strong>：漫游安全边界代理</td></tr>
+  </tbody>
+</table>
+<div class="callout tip"><span class="ico">记忆</span><div><p>AMF 管「连」，SMF 管「会话」，UPF 管「流量」，UDM 管「签约」，PCF 管「策略」，NRF 管「找谁」，NSSF 管「切片」，AUSF 管「验身」，CHF 管「收钱」，SEPP 管「漫游门」。</p></div></div>
+
+<h2>四、中国现网背景（面试常问）</h2>
+<ul>
+  <li><strong>中国移动</strong>：2020-11 建成全球最大 5G SA 网络，集中化、全云化架构；切片规模部署 2C/2B；VoNR 与 5G 新通话 2022-05 起试商用。</li>
+  <li><strong>中国电信 + 中国联通</strong>：共建共享网络，2020-11 起多城市规模商用 SA；2022-05 起多城市开通 VoNR。</li>
+  <li><strong>大区制</strong>：公开信息可确认「集中化 + 全云化 + 分层 DC」的方向，具体大区数量因省而异，不要背死数字。</li>
+</ul>
+
+<h2>本节自测</h2>
+<ol>
+  <li>用一句话说清「核心网存在的意义」。</li>
+  <li>不看表，写出 EPC 的 5 个网元对应的 5GC 网元。</li>
+  <li>为什么说 5GC 的运维比 EPC 更难？至少说出两个原因。</li>
+</ol>
+
+      </article>
+      <div class="lesson-foot">
+        <div class="done-row">
+          <button class="btn primary" id="doneBtn" data-lesson="01">标记本课完成</button>
+          <span class="hint">进度保存在本机浏览器，换设备不通用。</span>
+        </div>
+        <div class="pager">
+          <span></span>
+          <a class="next" href="lesson-02.html"><small>下一课 →</small><b>02 架构：SBA 与网元职责</b></a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

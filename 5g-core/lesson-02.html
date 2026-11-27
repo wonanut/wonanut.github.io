@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 架构：SBA 与网元职责 · 5G 核心网课程</title>
+<link rel="stylesheet" href="assets/style.css">
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="lesson-02">
+<div id="readBar" style="position:fixed;top:0;left:0;height:3px;width:0;z-index:100;background:linear-gradient(90deg,var(--brand),var(--teal));transition:width .1s linear"></div>
+<div class="scrim" data-action="menu"></div>
+<div class="shell">
+  <aside class="sidebar">
+    <a class="brand" href="index.html" style="text-decoration:none">
+      <span class="logo">5GC</span>
+      <span><b>5G 核心网</b><small>系统学习课程</small></span>
+    </a>
+    <nav class="side-nav">
+      <a href="index.html"><span class="num">★</span>课程首页</a>
+      <a href="lesson-01.html" data-side-item="01" class=""><span class="num">01</span>坐标系</a>
+      <a href="lesson-02.html" data-side-item="02" class="active"><span class="num">02</span>架构</a>
+      <a href="lesson-03.html" data-side-item="03" class=""><span class="num">03</span>协议与接口</a>
+      <a href="lesson-04.html" data-side-item="04" class=""><span class="num">04</span>标识与 QoS</a>
+      <a href="lesson-05.html" data-side-item="05" class=""><span class="num">05</span>注册与鉴权</a>
+      <a href="lesson-06.html" data-side-item="06" class=""><span class="num">06</span>会话与用户面</a>
+      <a href="lesson-07.html" data-side-item="07" class=""><span class="num">07</span>移动性与语音</a>
+      <a href="lesson-08.html" data-side-item="08" class=""><span class="num">08</span>运维实战</a>
+    </nav>
+    <div class="side-foot">
+      <a class="site-back" href="../">← 返回个人主页</a>
+      <div class="prog">
+        <span data-progress-text>已学 0 / 8 门课</span>
+        <div class="prog-bar"><i data-progress-bar></i></div>
+      </div>
+      <button class="theme-btn" data-action="theme" id="themeBtn">☾ 切换到深色</button>
+    </div>
+  </aside>
+  <div class="main">
+    <header class="topbar">
+      <div class="wrap">
+        <div class="crumb">
+          <button class="menu-btn" data-action="menu">☰ 课程</button>
+          <a href="index.html">首页</a><span>/</span><b>02 架构：SBA 与网元职责</b>
+        </div>
+        <div class="top-actions">
+          <span class="hint" data-progress-pct>0%</span>
+        </div>
+      </div>
+    </header>
+    
+    <div class="wrap">
+      <div class="lesson-head">
+        <span class="kicker">第 02 课 · 架构 / SBA</span>
+        <h1>架构：SBA 与网元职责</h1>
+        <p>服务化到底「服务化」了什么</p>
+        <div class="lesson-meta">
+          <span class="tag">时长 60 分钟</span>
+          <span class="tag">2 / 8</span>
+          <span class="tag">配套：学习指南第 02 章</span>
+        </div>
+      </div>
+      <article class="prose">
+
+<h2>本节要解决的问题</h2>
+<ul>
+  <li>5GC 的架构图怎么分层看？</li>
+  <li>15 个 NF 各自管什么，边界在哪？</li>
+  <li>N1/N2/N3…和 Namf/Nsmf…到底是什么关系？</li>
+</ul>
+
+<h2>一、三层视角</h2>
+<pre><code>┌──────────────── 管理层（OAM / MANO / 编排）────────────────┐
+├──────────────── 控制面（SBA：HTTP/2 + JSON，SBI 总线）──────┤
+│  AMF  SMF  AUSF  UDM  PCF  NRF  NSSF  NEF  NWDAF  CHF ...  │
+├──────────────── 用户面（GTP-U，N3/N9/N6）──────────────────┤
+│           UPF（可多级：I-UPF / PSA / ULCL / BP）            │
+└────────────────────────────────────────────────────────────┘
+      ↑ N1/N2                ↑ N4(PFCP)        ↑ N6 → DN
+   UE / gNB                SMF ↔ UPF       互联网/专网/IMS</code></pre>
+
+<h2>二、SBA 的三个要点</h2>
+<ol>
+  <li><strong>NF = 一组服务的集合</strong>。例如 AMF 提供 Namf_Communication、Namf_Location、Namf_EventExposure。</li>
+  <li><strong>服务 = 服务名 + 操作</strong>，如 <code>Nsmf_PDUSession_CreateSMContext</code>，走 HTTP/2，body 是 JSON（OpenAPI 3.0，见 TS 29.5xx）。</li>
+  <li><strong>服务要能被发现</strong>：NF 启动后向 NRF 注册 NF Profile，调用方查 NRF 后直连，或经 SCP 代理。</li>
+</ol>
+<div class="callout tip"><span class="ico">SCP</span><div><p>Rel-16 引入，可选。相当于 SBI 的 API 网关：做间接通信、路由、限流。SCP 不承载业务逻辑，只是通信代理，看到它不要慌。</p></div></div>
+
+<h2>三、网元职责速查</h2>
+<table>
+  <thead><tr><th>网元</th><th>一句话职责</th><th>关键点</th></tr></thead>
+  <tbody>
+    <tr><td>AMF</td><td>接入与移动性管理</td><td>NAS/N2 终结点、RM/CM 状态、鉴权发起、SMF 选择、兼 SEAF</td></tr>
+    <tr><td>SMF</td><td>会话管理</td><td>PDU 会话生命周期、UE IP、UPF 选择（N4）、SSC、计费上报</td></tr>
+    <tr><td>UPF</td><td>用户面锚点</td><td>GTP-U 封装、PDR/FAR/QER/URR 执行、多锚点、ULCL</td></tr>
+    <tr><td>AUSF</td><td>鉴权服务</td><td>5G-AKA / EAP-AKA'，输出 KAUSF</td></tr>
+    <tr><td>UDM</td><td>统一数据管理</td><td>签约、鉴权凭证、UECM；数据实际存 UDR</td></tr>
+    <tr><td>PCF</td><td>策略决策</td><td>PCC 规则、URSP、接入与移动性策略</td></tr>
+    <tr><td>NRF</td><td>服务注册/发现</td><td>NF Profile、OAuth2 Token、心跳；<strong>排障第一站</strong></td></tr>
+    <tr><td>NSSF</td><td>切片选择</td><td>按 S-NSSAI + 位置 + 签约选 AMF/切片</td></tr>
+    <tr><td>NEF</td><td>能力开放</td><td>把 QoS、位置、事件以 API 开放给 AF</td></tr>
+    <tr><td>NWDAF</td><td>数据分析</td><td>输出「分析 ID」，供 AMF/SMF/PCF 消费</td></tr>
+    <tr><td>CHF</td><td>融合计费</td><td>在线（配额）/ 离线（CDR），N40</td></tr>
+    <tr><td>SEPP</td><td>漫游安全边界</td><td>N32 TLS + JWE，拓扑隐藏</td></tr>
+    <tr><td>UDSF / BSF / SMSF / LMF / EASDF / NSACF</td><td>存储 / 绑定 / 短信 / 定位 / 边缘发现 / 切片准入</td><td>按场景了解即可</td></tr>
+  </tbody>
+</table>
+
+<h2>四、参考点 vs 服务接口</h2>
+<ul>
+  <li><strong>参考点（Nx）</strong>：两个网元之间的逻辑连接，用来画架构图，如 N1、N2、N3、N4。</li>
+  <li><strong>服务接口（Nxxx_Service）</strong>：SBI 上的具体服务，用来抓包和查日志，如 Namf、Nsmf。</li>
+</ul>
+<table>
+  <thead><tr><th>接口</th><th>两端</th><th>协议</th><th>用途</th></tr></thead>
+  <tbody>
+    <tr><td>N1</td><td>UE ↔ AMF</td><td>NAS（经 RRC 承载）</td><td>注册、鉴权、会话管理信令</td></tr>
+    <tr><td>N2</td><td>gNB ↔ AMF</td><td>NGAP over SCTP</td><td>信令连接、UE 上下文、寻呼、切换</td></tr>
+    <tr><td>N3</td><td>gNB ↔ UPF</td><td>GTP-U</td><td>用户面数据</td></tr>
+    <tr><td>N4</td><td>SMF ↔ UPF</td><td>PFCP</td><td>下发转发规则</td></tr>
+    <tr><td>N6</td><td>UPF ↔ DN</td><td>IP</td><td>对接互联网/专网/IMS</td></tr>
+    <tr><td>N9</td><td>UPF ↔ UPF</td><td>GTP-U</td><td>多锚点级联</td></tr>
+    <tr><td>N11</td><td>AMF ↔ SMF</td><td>SBI</td><td>会话上下文管理</td></tr>
+  </tbody>
+</table>
+
+<h2>本节自测</h2>
+<ol>
+  <li>为什么说 NRF 是「排障第一站」？</li>
+  <li>AMF 和 SMF 的职责边界在哪？为什么要拆开？</li>
+  <li>N2 和 N3 分别承载什么？为什么不能合并？</li>
+</ol>
+
+      </article>
+      <div class="lesson-foot">
+        <div class="done-row">
+          <button class="btn primary" id="doneBtn" data-lesson="02">标记本课完成</button>
+          <span class="hint">进度保存在本机浏览器，换设备不通用。</span>
+        </div>
+        <div class="pager">
+          <a class="prev" href="lesson-01.html"><small>← 上一课</small><b>01 坐标系：核心网到底在干什么</b></a>
+          <a class="next" href="lesson-03.html"><small>下一课 →</small><b>03 协议与接口：抓包时认得的每一层</b></a>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>
